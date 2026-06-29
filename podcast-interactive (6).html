@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>银河频率 · GALAXY FM</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;700&display=swap');
+
+/* ══ TOKENS ══ */
+:root {
+  --bg:#06060b; --surface:#0c0c14; --card:#10101a; --card-hover:#161622;
+  --border:#1a1a28; --border-lit:#28283c;
+  --gold:#c4a882; --gold-dim:#6e5535; --accent:#e0c090;
+  --purple:#8b6fc8; --purple-dim:rgba(139,111,200,.15);
+  --cream:#ede8df; --muted:#52526a; --text:#b0aaa8;
+  --red:#c04458; --player-h:88px; --max-w:700px;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'IBM Plex Mono',monospace;min-height:100vh;overflow-x:hidden;padding-bottom:calc(var(--player-h)+32px)}
+
+/* ══ 宇宙动态背景 Canvas ══ */
+#spaceCanvas{
+  position:fixed;inset:0;width:100%;height:100%;
+  z-index:0;pointer-events:auto;cursor:crosshair;
+}
+/* 底部渐变：背景过渡到页面深色 */
+#bgFade{
+  position:fixed;bottom:0;left:0;right:0;height:320px;
+  background:linear-gradient(to bottom,transparent 0%,rgba(6,6,11,.75) 55%,#06060b 100%);
+  pointer-events:none;z-index:1;
+}
+@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(50px,35px) scale(1.15)}}
+
+/* ══ TOPBAR ══ */
+.topbar{position:sticky;top:0;z-index:50;height:56px;background:rgba(6,6,11,.92);backdrop-filter:blur(24px) saturate(180%);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px}
+.brand-pulse{position:relative;width:9px;height:9px;flex-shrink:0}
+.brand-pulse::before,.brand-pulse::after{content:'';position:absolute;inset:0;border-radius:50%}
+.brand-pulse::before{background:var(--purple);animation:corePulse 2.6s ease-in-out infinite}
+.brand-pulse::after{background:var(--purple);animation:ringPulse 2.6s ease-in-out infinite}
+@keyframes corePulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.7);opacity:.5}}
+@keyframes ringPulse{0%{transform:scale(1);opacity:.5}100%{transform:scale(4);opacity:0}}
+.brand-wrap{display:flex;align-items:center;gap:11px;flex-shrink:0}
+.brand-text{font-family:'Playfair Display',serif;font-size:15px;color:var(--cream);letter-spacing:.06em}
+.brand-sub{font-size:9px;color:var(--muted);letter-spacing:.24em;text-transform:uppercase;margin-top:1px}
+.topbar-wave{flex:1;height:34px;margin:0 16px;position:relative;overflow:hidden}
+#waveCanvas{position:absolute;inset:0;width:100%;height:100%}
+.topbar-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.icon-btn{background:none;border:1px solid var(--border-lit);color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.1em;padding:5px 11px;border-radius:5px;cursor:pointer;transition:all .18s;white-space:nowrap}
+.icon-btn:hover{border-color:var(--gold-dim);color:var(--cream)}
+.icon-btn.admin-active{border-color:var(--purple);color:var(--purple)}
+
+/* ══ NAV ══ */
+.ep-nav{max-width:var(--max-w);margin:0 auto;padding:24px 24px 0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;position:relative;z-index:1}
+.ep-nav::-webkit-scrollbar{display:none}
+.ep-pill{position:relative;flex-shrink:0;padding:7px 16px;border-radius:24px;border:1px solid var(--border-lit);background:transparent;color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:11px;cursor:pointer;letter-spacing:.08em;transition:all .2s;white-space:nowrap;overflow:hidden}
+.ep-pill:hover{color:var(--cream);border-color:var(--gold-dim)}
+.ep-pill.active{background:linear-gradient(135deg,var(--gold-dim),var(--accent));border-color:transparent;color:#08080f;font-weight:600;box-shadow:0 0 22px rgba(196,168,130,.28),0 4px 14px rgba(0,0,0,.4)}
+
+/* ══ HERO ══ */
+.hero{max-width:var(--max-w);margin:0 auto;padding:40px 24px 28px;position:relative;z-index:1}
+.hero-eyebrow{font-size:10px;color:var(--gold);letter-spacing:.28em;text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.hero-eyebrow::before{content:'';display:inline-block;width:20px;height:1px;background:var(--gold)}
+.hero-title{font-family:'Playfair Display',serif;font-size:clamp(26px,5vw,42px);color:var(--cream);line-height:1.2;margin-bottom:14px}
+.hero-title em{color:transparent;background:linear-gradient(135deg,var(--purple),var(--accent));-webkit-background-clip:text;background-clip:text;font-style:italic}
+.hero-meta{font-size:11px;color:var(--muted);display:flex;flex-wrap:wrap;margin-bottom:20px}
+.hero-meta span{padding:0 12px;border-right:1px solid var(--border-lit)}
+.hero-meta span:first-child{padding-left:0}
+.hero-meta span:last-child{border-right:none}
+.hero-desc{font-size:13px;color:var(--text);line-height:1.9;font-family:'Noto Serif SC',serif;padding:16px 20px 16px 32px;background:linear-gradient(135deg,rgba(139,111,200,.06),rgba(196,168,130,.03));border:1px solid rgba(139,111,200,.14);border-radius:8px;position:relative}
+.hero-desc::before{content:'"';position:absolute;top:10px;left:14px;font-family:'Playfair Display',serif;font-size:34px;color:var(--purple);opacity:.35;line-height:1}
+
+/* ══ SECTION ══ */
+.section{max-width:var(--max-w);margin:0 auto;padding:0 24px 40px;position:relative;z-index:1}
+.section-header{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+.section-label{font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);white-space:nowrap}
+.section-line{flex:1;height:1px;background:linear-gradient(90deg,var(--border-lit),transparent)}
+.divider{border:none;border-top:1px solid var(--border);max-width:var(--max-w);margin:0 auto 40px}
+
+/* ══ TRACK LIST ══ */
+.track-list{display:flex;flex-direction:column;gap:6px}
+.track-item{position:relative;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:13px 16px;display:flex;align-items:center;gap:14px;overflow:hidden;cursor:pointer;transition:border-color .22s,background .22s,transform .18s,box-shadow .22s;will-change:transform}
+.track-item:hover{border-color:var(--border-lit);background:var(--card-hover);transform:translateX(3px);box-shadow:-3px 0 0 var(--gold-dim),0 4px 20px rgba(0,0,0,.3)}
+.track-item:hover .track-num{color:var(--purple);font-size:14px}
+.track-item.is-highlighted{border-color:rgba(139,111,200,.4);background:rgba(139,111,200,.06);box-shadow:-3px 0 0 var(--purple),0 0 20px rgba(139,111,200,.1)}
+.ripple{position:absolute;border-radius:50%;background:rgba(139,111,200,.18);transform:scale(0);animation:rippleAnim .55s ease-out forwards;pointer-events:none}
+@keyframes rippleAnim{to{transform:scale(4);opacity:0}}
+.track-num{font-size:10px;color:var(--muted);width:24px;text-align:center;flex-shrink:0;transition:color .2s}
+.track-item:hover .track-num{color:var(--gold)}
+.track-item.is-highlighted .track-num{display:none}
+.eq-bars{width:24px;flex-shrink:0;display:none;align-items:flex-end;justify-content:center;gap:2px;height:18px}
+.track-item.is-highlighted .eq-bars{display:flex}
+.eq-bar{width:3px;background:var(--purple);border-radius:2px;transform-origin:bottom;animation:eqB .7s ease-in-out infinite alternate}
+.eq-bar:nth-child(1){height:8px;animation-delay:0s}
+.eq-bar:nth-child(2){height:16px;animation-delay:.12s}
+.eq-bar:nth-child(3){height:10px;animation-delay:.27s}
+.eq-bar:nth-child(4){height:14px;animation-delay:.08s}
+@keyframes eqB{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
+.track-info{flex:1;min-width:0}
+.track-name{font-size:13px;color:var(--cream);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .2s}
+.track-item:hover .track-name,.track-item.is-highlighted .track-name{color:#fff}
+.track-artist{font-size:11px;color:var(--muted);margin-top:2px;font-family:'Noto Serif SC',serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vote-bar-wrap{margin-top:7px;height:2px;background:var(--border);border-radius:2px;overflow:hidden}
+.vote-bar-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--gold-dim),var(--accent));transition:width .5s cubic-bezier(.4,0,.2,1);position:relative}
+.vote-bar-fill::after{content:'';position:absolute;right:0;top:-1px;width:4px;height:4px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px var(--accent)}
+.track-right{display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex-shrink:0}
+.vote-btns{display:flex;align-items:center;gap:6px}
+.vote-btn{background:none;border:1px solid var(--border-lit);border-radius:5px;color:var(--muted);font-size:12px;width:28px;height:28px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .18s}
+.vote-btn:hover{border-color:var(--gold-dim);color:var(--cream);transform:scale(1.1)}
+.vote-btn:active{transform:scale(.92)}
+.vote-btn.voted-up{background:rgba(196,168,130,.15);border-color:var(--gold);color:var(--gold);box-shadow:0 0 10px rgba(196,168,130,.2)}
+.vote-btn.voted-down{background:rgba(192,68,88,.12);border-color:var(--red);color:var(--red)}
+.vote-count{font-size:11px;color:var(--text);min-width:20px;text-align:center}
+
+/* 管理员操作按钮（删除/编辑） */
+.admin-actions{display:none;align-items:center;gap:4px;flex-shrink:0}
+body.admin-mode .admin-actions{display:flex}
+.adm-btn{background:none;border:1px solid var(--border-lit);border-radius:4px;color:var(--muted);font-size:10px;padding:3px 7px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.adm-btn:hover{color:var(--cream);border-color:var(--border-lit)}
+.adm-btn.del:hover{color:var(--red);border-color:var(--red)}
+.adm-btn.edit:hover{color:var(--gold);border-color:var(--gold-dim)}
+
+/* ══ COMMENTS ══ */
+.comment-composer{background:var(--card);border:1px solid var(--border-lit);border-radius:12px;padding:16px;margin-bottom:16px;transition:border-color .2s,box-shadow .2s}
+.comment-composer:focus-within{border-color:rgba(139,111,200,.35);box-shadow:0 0 0 3px rgba(139,111,200,.07),0 8px 24px rgba(0,0,0,.3)}
+.comment-composer textarea{width:100%;background:none;border:none;color:var(--cream);font-family:'Noto Serif SC',serif;font-size:13px;line-height:1.8;resize:none;outline:none;min-height:70px;transition:min-height .3s}
+.comment-composer textarea:focus{min-height:96px}
+.comment-composer textarea::placeholder{color:var(--muted)}
+.composer-footer{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+.composer-name{background:none;border:none;border-bottom:1px solid var(--border-lit);color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:11px;outline:none;padding:4px 0;width:120px;transition:border-color .2s}
+.composer-name:focus{border-color:var(--gold-dim)}
+.composer-name::placeholder{color:var(--muted)}
+.btn-primary{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--gold-dim),var(--accent));color:#08080f;border:none;border-radius:6px;padding:8px 18px;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;cursor:pointer;letter-spacing:.06em;transition:box-shadow .2s,transform .15s}
+.btn-primary:hover{box-shadow:0 4px 18px rgba(196,168,130,.35);transform:translateY(-1px)}
+.btn-primary:active{transform:scale(.97)}
+.comment-list{display:flex;flex-direction:column;gap:10px}
+.comment-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px;transition:border-color .2s,transform .2s;animation:slideDown .3s cubic-bezier(.4,0,.2,1);position:relative}
+.comment-card:hover{border-color:var(--border-lit);transform:translateX(2px);box-shadow:-2px 0 0 var(--gold-dim)}
+@keyframes slideDown{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+.comment-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.comment-author{font-size:11px;color:var(--gold);letter-spacing:.05em}
+.comment-time{font-size:10px;color:var(--muted)}
+.comment-body{font-family:'Noto Serif SC',serif;font-size:13px;line-height:1.8;color:var(--text)}
+.comment-del{display:none;position:absolute;top:10px;right:12px;background:none;border:none;color:var(--red);font-size:13px;cursor:pointer;opacity:.6;transition:opacity .15s}
+.comment-del:hover{opacity:1}
+body.admin-mode .comment-del{display:block}
+
+/* ══ RECOMMEND ══ */
+.rec-form{background:var(--card);border:1px solid var(--border-lit);border-radius:12px;padding:20px;transition:border-color .2s,box-shadow .2s}
+.rec-form:focus-within{border-color:rgba(139,111,200,.25);box-shadow:0 0 0 3px rgba(139,111,200,.05),0 8px 24px rgba(0,0,0,.3)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.form-field{display:flex;flex-direction:column;gap:6px}
+.form-label{font-size:9px;color:var(--muted);letter-spacing:.2em;text-transform:uppercase}
+.form-input{background:var(--surface);border:1px solid var(--border-lit);border-radius:6px;color:var(--cream);font-family:'IBM Plex Mono',monospace;font-size:12px;padding:9px 12px;outline:none;transition:border-color .2s,box-shadow .2s}
+.form-input:focus{border-color:var(--gold-dim);box-shadow:0 0 0 3px rgba(196,168,130,.06)}
+.form-input::placeholder{color:var(--muted)}
+.form-reason{width:100%;background:var(--surface);border:1px solid var(--border-lit);border-radius:6px;color:var(--cream);font-family:'Noto Serif SC',serif;font-size:13px;padding:9px 12px;resize:none;outline:none;min-height:58px;transition:border-color .2s,box-shadow .2s;margin-bottom:14px;display:block}
+.form-reason:focus{border-color:var(--gold-dim);box-shadow:0 0 0 3px rgba(196,168,130,.06)}
+.form-reason::placeholder{color:var(--muted)}
+.rec-form-footer{display:flex;justify-content:space-between;align-items:center}
+.rec-list{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+.rec-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px;display:flex;gap:14px;align-items:flex-start;animation:slideDown .3s cubic-bezier(.4,0,.2,1);transition:border-color .2s,transform .2s,box-shadow .2s;position:relative;will-change:transform}
+.rec-card:hover{border-color:var(--border-lit);transform:translateX(2px);box-shadow:-2px 0 0 var(--purple-dim)}
+/* 管理员模式下推荐卡片有新标签 */
+.rec-new-badge{display:none;position:absolute;top:10px;right:12px;background:var(--purple);color:#fff;font-size:9px;letter-spacing:.1em;padding:2px 7px;border-radius:10px}
+body.admin-mode .rec-new-badge{display:block}
+.rec-note{font-size:16px;flex-shrink:0;width:32px;height:32px;background:var(--purple-dim);border:1px solid rgba(139,111,200,.2);border-radius:6px;display:flex;align-items:center;justify-content:center}
+.rec-song{font-size:13px;color:var(--cream);margin-bottom:1px}
+.rec-artist{font-size:11px;color:var(--muted);font-family:'Noto Serif SC',serif}
+.rec-reason{font-size:12px;color:var(--text);margin-top:6px;font-family:'Noto Serif SC',serif;line-height:1.65;font-style:italic;opacity:.85}
+.rec-by{font-size:10px;color:var(--gold-dim);margin-top:4px;letter-spacing:.05em}
+.rec-actions{display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);gap:8px}
+body.admin-mode .rec-actions{display:flex}
+.rec-add-btn{background:linear-gradient(135deg,var(--gold-dim),var(--accent));color:#08080f;border:none;border-radius:5px;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;padding:5px 12px;cursor:pointer;transition:all .15s}
+.rec-add-btn:hover{box-shadow:0 2px 10px rgba(196,168,130,.3)}
+.rec-del-btn{background:none;border:1px solid var(--red);color:var(--red);border-radius:5px;font-family:'IBM Plex Mono',monospace;font-size:10px;padding:5px 10px;cursor:pointer;transition:all .15s}
+.rec-del-btn:hover{background:rgba(192,68,88,.12)}
+
+/* ══ ADMIN 后台面板 ══ */
+.admin-panel{display:none;max-width:var(--max-w);margin:0 auto;padding:0 24px 40px;position:relative;z-index:1}
+body.admin-mode .admin-panel{display:block}
+.admin-banner{background:linear-gradient(135deg,rgba(139,111,200,.15),rgba(139,111,200,.05));border:1px solid rgba(139,111,200,.3);border-radius:10px;padding:14px 18px;margin-bottom:24px;display:flex;align-items:center;justify-content:space-between}
+.admin-banner-text{font-size:12px;color:var(--purple);letter-spacing:.06em}
+.admin-banner-sub{font-size:10px;color:var(--muted);margin-top:2px}
+.admin-exit{background:none;border:1px solid rgba(139,111,200,.3);color:var(--muted);border-radius:5px;font-family:'IBM Plex Mono',monospace;font-size:10px;padding:5px 12px;cursor:pointer;transition:all .15s}
+.admin-exit:hover{color:var(--cream);border-color:var(--purple)}
+
+/* 编辑歌曲对话框 */
+.edit-dialog{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(10px);z-index:300;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s}
+.edit-dialog.open{opacity:1;pointer-events:all}
+.edit-box{background:var(--card);border:1px solid var(--border-lit);border-radius:14px;padding:24px;width:90%;max-width:380px;animation:modalIn .28s cubic-bezier(.4,0,.2,1)}
+@keyframes modalIn{from{transform:translateY(14px);opacity:0}to{transform:translateY(0);opacity:1}}
+.edit-box h3{font-family:'Playfair Display',serif;font-size:16px;color:var(--cream);margin-bottom:16px}
+.edit-box input{width:100%;background:var(--surface);border:1px solid var(--border-lit);border-radius:6px;color:var(--cream);font-family:'IBM Plex Mono',monospace;font-size:12px;padding:8px 12px;outline:none;margin-bottom:10px;transition:border-color .2s}
+.edit-box input:focus{border-color:var(--gold-dim)}
+.edit-footer{display:flex;gap:8px;margin-top:4px}
+.edit-save{flex:1;background:linear-gradient(135deg,var(--gold-dim),var(--accent));color:#08080f;border:none;border-radius:6px;padding:9px;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;cursor:pointer}
+.edit-cancel{flex:1;background:none;border:1px solid var(--border-lit);color:var(--muted);border-radius:6px;padding:9px;font-family:'IBM Plex Mono',monospace;font-size:11px;cursor:pointer;transition:color .15s}
+.edit-cancel:hover{color:var(--cream)}
+
+/* 添加歌曲面板（管理模式） */
+.add-track-form{background:var(--card);border:1px dashed var(--border-lit);border-radius:10px;padding:16px;margin-top:10px}
+.add-track-form.hidden{display:none}
+.add-track-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.add-track-form input{width:100%;background:var(--surface);border:1px solid var(--border-lit);border-radius:6px;color:var(--cream);font-family:'IBM Plex Mono',monospace;font-size:12px;padding:8px 11px;outline:none;transition:border-color .2s}
+.add-track-form input:focus{border-color:var(--gold-dim)}
+.add-track-form input::placeholder{color:var(--muted)}
+.add-track-footer{display:flex;gap:8px}
+.btn-add-confirm{background:linear-gradient(135deg,var(--gold-dim),var(--accent));color:#08080f;border:none;border-radius:6px;padding:8px 16px;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;cursor:pointer;transition:all .15s}
+.btn-add-cancel{background:none;border:1px solid var(--border-lit);color:var(--muted);border-radius:6px;padding:8px 14px;font-family:'IBM Plex Mono',monospace;font-size:11px;cursor:pointer;transition:color .15s}
+.btn-add-cancel:hover{color:var(--cream)}
+.btn-add-track{background:none;border:1px dashed var(--border-lit);color:var(--muted);border-radius:7px;padding:8px 16px;font-family:'IBM Plex Mono',monospace;font-size:11px;cursor:pointer;transition:all .15s;margin-top:8px;width:100%}
+.btn-add-track:hover{border-color:var(--gold-dim);color:var(--cream)}
+
+/* ══ PLAYER BAR ══ */
+.player-bar{position:fixed;bottom:0;left:0;right:0;height:var(--player-h);background:rgba(6,6,11,.97);backdrop-filter:blur(28px) saturate(180%);border-top:1px solid var(--border-lit);z-index:60;display:flex;flex-direction:column;padding:0}
+
+/* 签名句滚动条（播放器顶部） */
+.player-quote-bar{
+  width:100%;height:30px;
+  display:flex;align-items:center;
+  padding:0 0 0 20px;
+  border-bottom:1px solid rgba(255,255,255,.05);
+  overflow:hidden;
+  flex-shrink:0;
+  position:relative;
+}
+/* 左右渐变遮罩，让文字淡出 */
+.player-quote-bar::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:20px;
+  background:linear-gradient(to right,rgba(6,6,11,1),transparent);
+  z-index:2;pointer-events:none;
+}
+.player-quote-bar::after{
+  content:'';position:absolute;right:0;top:0;bottom:0;width:60px;
+  background:linear-gradient(to left,rgba(6,6,11,1),transparent);
+  z-index:2;pointer-events:none;
+}
+.player-quote-text{
+  font-family:'Noto Serif SC',serif;
+  font-size:11px;
+  color:rgba(196,168,130,.8);
+  font-style:italic;
+  letter-spacing:.06em;
+  white-space:nowrap;
+  display:inline-block;
+  /* 默认淡入，长文字时 JS 会加 marquee 类 */
+  animation:quoteIn .5s ease both;
+}
+.player-quote-text.marquee{
+  animation:quoteIn .5s ease both, quoteMarch 18s linear 1s infinite;
+}
+@keyframes quoteIn{
+  from{opacity:0;transform:translateY(5px)}
+  to  {opacity:1;transform:translateY(0)}
+}
+@keyframes quoteMarch{
+  0%  {transform:translateX(0)}
+  100%{transform:translateX(-60%)}
+}
+/* 播放器主体行 */
+.player-main{
+  display:flex;align-items:center;
+  flex:1;padding:0 20px;gap:14px;min-height:0;
+}
+.player-bar::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--purple),var(--accent),var(--purple));background-size:200% 100%;animation:shimmer 3s linear infinite;z-index:1}
+@keyframes shimmer{from{background-position:0% 0%}to{background-position:200% 0%}}
+@keyframes spinDisc{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.player-vis{width:48px;height:48px;flex-shrink:0;border-radius:8px;overflow:hidden;border:1px solid var(--border-lit);background:var(--surface);animation:albumBreathe 4s ease-in-out infinite}
+@keyframes albumBreathe{0%,100%{box-shadow:0 0 0 0 rgba(139,111,200,0)}50%{box-shadow:0 0 14px 4px rgba(139,111,200,.2)}}
+#visCanvas{width:100%;height:100%;display:block}
+.player-info{min-width:0;flex-shrink:0;width:150px}
+.player-track{font-size:12px;color:var(--cream);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player-artist{font-size:10px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player-controls{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.ctrl-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:50%;transition:color .15s,transform .15s}
+.ctrl-btn:hover{color:var(--cream);transform:scale(1.15)}
+.ctrl-btn:active{transform:scale(.9)}
+.play-btn{background:linear-gradient(135deg,var(--gold-dim),var(--accent));color:#08080f!important;width:40px;height:40px;font-size:14px;border-radius:50%;box-shadow:0 0 14px rgba(196,168,130,.25);transition:box-shadow .2s,transform .15s!important}
+.play-btn:hover{box-shadow:0 0 22px rgba(196,168,130,.4);transform:scale(1.08)!important}
+.player-progress{flex:1;min-width:60px}
+.progress-times{display:flex;justify-content:space-between;font-size:9px;color:var(--muted);margin-bottom:5px}
+.progress-track{
+  width:100%;height:4px;background:var(--border);border-radius:3px;
+  cursor:pointer;position:relative;
+  /* 增大可点击区域 */
+  padding:8px 0;margin:-8px 0;box-sizing:content-box;
+  transition:height .15s;
+}
+.progress-track:hover{height:6px}
+.progress-fill{
+  height:100%;background:linear-gradient(90deg,var(--gold-dim),var(--accent));
+  border-radius:3px;width:0%;transition:width .25s linear;position:relative;
+  pointer-events:none;
+}
+.progress-fill::after{
+  content:'';position:absolute;right:-6px;top:50%;transform:translateY(-50%);
+  width:12px;height:12px;border-radius:50%;
+  background:var(--accent);box-shadow:0 0 8px var(--accent);
+  opacity:0;transition:opacity .15s;
+  pointer-events:none;
+}
+.progress-track:hover .progress-fill::after{opacity:1}
+.player-vol{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.vol-icon{font-size:14px;color:var(--muted);cursor:pointer;transition:color .15s}
+.vol-icon:hover{color:var(--cream)}
+.vol-slider{-webkit-appearance:none;appearance:none;width:64px;height:3px;background:var(--border);border-radius:2px;outline:none;cursor:pointer}
+.vol-slider::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:var(--gold);cursor:pointer}
+
+/* ══ LOGIN MODAL ══ */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.78);backdrop-filter:blur(12px);z-index:200;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--card);border:1px solid var(--border-lit);border-radius:16px;padding:28px;width:90%;max-width:380px;animation:modalIn .3s cubic-bezier(.4,0,.2,1)}
+.modal-title{font-family:'Playfair Display',serif;font-size:18px;color:var(--cream);margin-bottom:6px}
+.modal-sub{font-size:11px;color:var(--muted);margin-bottom:20px;line-height:1.6}
+.modal-input{width:100%;background:var(--surface);border:1px solid var(--border-lit);border-radius:8px;color:var(--cream);font-family:'IBM Plex Mono',monospace;font-size:13px;padding:11px 14px;outline:none;margin-bottom:12px;transition:border-color .2s;letter-spacing:.08em}
+.modal-input:focus{border-color:var(--purple)}
+.modal-btn{width:100%;background:linear-gradient(135deg,rgba(139,111,200,.8),var(--purple));color:#fff;border:none;border-radius:8px;padding:11px;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;cursor:pointer;letter-spacing:.08em;transition:box-shadow .2s,transform .15s;margin-bottom:8px}
+.modal-btn:hover{box-shadow:0 4px 18px rgba(139,111,200,.35);transform:translateY(-1px)}
+.modal-close-btn{width:100%;background:none;border:1px solid var(--border-lit);color:var(--muted);border-radius:8px;padding:9px;font-family:'IBM Plex Mono',monospace;font-size:11px;cursor:pointer;transition:color .15s}
+.modal-close-btn:hover{color:var(--cream)}
+.modal-err{font-size:11px;color:var(--red);margin-bottom:10px;display:none}
+.modal-err.show{display:block}
+
+/* 分享 modal */
+.share-modal{max-width:420px}
+.modal-option{background:var(--surface);border:1px solid var(--border-lit);border-radius:10px;padding:14px 16px;margin-bottom:10px;cursor:pointer;transition:border-color .18s,background .18s}
+.modal-option:hover{border-color:var(--gold-dim);background:var(--card-hover)}
+.modal-option-title{font-size:12px;color:var(--cream);margin-bottom:3px}
+.modal-option-desc{font-size:11px;color:var(--muted);line-height:1.5}
+
+/* ══ TOAST ══ */
+.toast{position:fixed;bottom:calc(var(--player-h)+18px);left:50%;transform:translateX(-50%) translateY(12px);background:var(--card);border:1px solid var(--border-lit);color:var(--cream);font-size:12px;padding:10px 20px;border-radius:6px;opacity:0;transition:all .28s cubic-bezier(.4,0,.2,1);pointer-events:none;z-index:400;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.empty-state{font-size:12px;color:var(--muted);text-align:center;padding:28px 0;font-family:'Noto Serif SC',serif}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border-lit);border-radius:4px}
+@media(max-width:540px){.form-row{grid-template-columns:1fr}.player-vol{display:none}.player-info{width:100px}.add-track-row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- ══ 宇宙动态背景 Canvas（星空/星云/卫星/流星/行星/点击涟漪） ══ -->
+<canvas id="spaceCanvas"></canvas>
+<div id="bgFade"></div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="brand-wrap">
+    <div class="brand-pulse"></div>
+    <div><div class="brand-text">银河频率</div><div class="brand-sub">GALAXY FM</div></div>
+  </div>
+  <div class="topbar-wave"><canvas id="waveCanvas"></canvas></div>
+  <div class="topbar-right">
+    <button class="icon-btn" id="adminBtn" onclick="openAdminLogin()">🔐 主理人</button>
+    <button class="icon-btn" onclick="openShare()">分享 ↗</button>
+  </div>
+</div>
+
+<!-- NAV -->
+<div class="ep-nav" id="epNav"></div>
+
+<!-- HERO -->
+<div class="hero" id="heroArea"></div>
+
+<!-- 管理员横幅 -->
+<div class="admin-panel">
+  <div class="admin-banner">
+    <div>
+      <div class="admin-banner-text">🪐 主理人管理模式</div>
+      <div class="admin-banner-sub">你可以删改歌单、查看听众推荐、删除留言</div>
+    </div>
+    <button class="admin-exit" onclick="exitAdmin()">退出管理</button>
+  </div>
+</div>
+
+<!-- TRACKLIST -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-label">本期曲目</span>
+    <div class="section-line"></div>
+  </div>
+  <div class="track-list" id="trackList"></div>
+  <!-- 管理员新增歌曲 -->
+  <button class="btn-add-track" id="btnAddTrack" style="display:none" onclick="toggleAddForm()">＋ 新增一首歌</button>
+  <div class="add-track-form hidden" id="addTrackForm">
+    <div class="add-track-row">
+      <input id="newSongName" type="text" placeholder="歌曲名称">
+      <input id="newSongArtist" type="text" placeholder="艺术家">
+    </div>
+    <div class="add-track-footer">
+      <button class="btn-add-confirm" onclick="confirmAddTrack()">确认添加</button>
+      <button class="btn-add-cancel" onclick="toggleAddForm()">取消</button>
+    </div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- COMMENTS -->
+<div class="section">
+  <div class="section-header"><span class="section-label">留言板</span><div class="section-line"></div></div>
+  <div class="comment-composer">
+    <textarea id="commentText" placeholder="写下你对这首歌单的感受……"></textarea>
+    <div class="composer-footer">
+      <input class="composer-name" id="commentName" type="text" placeholder="你的名字（可匿名）">
+      <button class="btn-primary" onclick="submitComment()">发 送</button>
+    </div>
+  </div>
+  <div class="comment-list" id="commentList"></div>
+</div>
+
+<hr class="divider">
+
+<!-- RECOMMEND -->
+<div class="section">
+  <div class="section-header"><span class="section-label">推荐一首歌给光锥</span><div class="section-line"></div></div>
+  <div class="rec-form">
+    <div class="form-row">
+      <div class="form-field"><label class="form-label">歌曲名称</label><input class="form-input" id="recSong" type="text" placeholder="Song Title"></div>
+      <div class="form-field"><label class="form-label">艺术家</label><input class="form-input" id="recArtist" type="text" placeholder="Artist"></div>
+    </div>
+    <label class="form-label" style="display:block;margin-bottom:7px">推荐理由</label>
+    <textarea class="form-reason" id="recReason" placeholder="为什么想推荐这首歌？"></textarea>
+    <div class="rec-form-footer">
+      <input class="composer-name" id="recName" type="text" placeholder="你的名字">
+      <button class="btn-primary" onclick="submitRec()">提 交</button>
+    </div>
+  </div>
+  <div class="rec-list" id="recList"></div>
+</div>
+
+<!-- PLAYER -->
+<div class="player-bar">
+  <!-- 签名句：点击歌曲行时显示该曲签名句 -->
+  <div class="player-quote-bar">
+    <span style="font-size:13px;margin-right:8px;opacity:.5;flex-shrink:0;animation:spinDisc 8s linear infinite">🎙</span>
+    <span class="player-quote-text" id="playerQuote">✦ 点击曲目，让这首歌说点什么 ✦</span>
+  </div>
+  <!-- 播放器主体 -->
+  <div class="player-main">
+    <div class="player-vis"><canvas id="visCanvas"></canvas></div>
+    <div class="player-info">
+      <div class="player-track"  id="playerTrack">银河频率 · 背景音乐</div>
+      <div class="player-artist" id="playerArtist">纯音乐</div>
+    </div>
+    <div class="player-controls">
+      <button class="ctrl-btn" onclick="AudioEngine.prev()">⏮</button>
+      <button class="ctrl-btn play-btn" id="btnPlay" onclick="AudioEngine.toggle()">▶</button>
+      <button class="ctrl-btn" onclick="AudioEngine.next()">⏭</button>
+    </div>
+    <div class="player-progress">
+      <div class="progress-times"><span id="timeNow">0:00</span><span id="timeTot">0:00</span></div>
+      <div class="progress-track" id="progressTrack" onclick="AudioEngine.seek(event)">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+    <div class="player-vol">
+      <span class="vol-icon" id="volIcon" onclick="AudioEngine.toggleMute()">🔈</span>
+      <input class="vol-slider" id="volSlider" type="range" min="0" max="1" step="0.02" value="0.6" oninput="AudioEngine.setVol(this.value)">
+    </div>
+  </div>
+</div>
+
+<!-- 编辑歌曲弹窗 -->
+<div class="edit-dialog" id="editDialog">
+  <div class="edit-box">
+    <h3>编辑歌曲</h3>
+    <input id="editName"   type="text" placeholder="歌曲名称">
+    <input id="editArtist" type="text" placeholder="艺术家">
+    <div class="edit-footer">
+      <button class="edit-save"   onclick="saveEdit()">保存</button>
+      <button class="edit-cancel" onclick="closeEdit()">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 主理人登录 -->
+<div class="modal-overlay" id="loginModal">
+  <div class="modal">
+    <div class="modal-title">主理人登录</div>
+    <div class="modal-sub">输入密码进入管理模式，可查看推荐、编辑歌单</div>
+    <div class="modal-err" id="loginErr">密码错误，请重试</div>
+    <input class="modal-input" id="pwdInput" type="password" placeholder="请输入密码"
+      onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="modal-btn" onclick="doLogin()">进入管理模式</button>
+    <button class="modal-close-btn" onclick="closeModal('loginModal')">取消</button>
+  </div>
+</div>
+
+<!-- 分享 -->
+<div class="modal-overlay" id="shareModal">
+  <div class="modal share-modal">
+    <div class="modal-title">分享银河频率</div>
+    <div class="modal-sub">把歌单互动页发给你的朋友，一起来投票和留言</div>
+    <div class="modal-option" onclick="downloadPage()">
+      <div class="modal-option-title">📄 下载 HTML 文件</div>
+      <div class="modal-option-desc">保存完整页面发给朋友，浏览器打开即用</div>
+    </div>
+    <div class="modal-option" onclick="showDeployGuide()">
+      <div class="modal-option-title">🌐 部署到 GitHub Pages（永久网址）</div>
+      <div class="modal-option-desc">改名 index.html 上传 GitHub，生成真实 https 链接</div>
+    </div>
+    <div class="modal-option" onclick="copyNetease()">
+      <div class="modal-option-title">🔗 复制网易云歌单链接</div>
+      <div class="modal-option-desc">直接分享「你来自哪颗星」原始歌单</div>
+    </div>
+    <button class="modal-close-btn" onclick="closeModal('shareModal')">关闭</button>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<audio id="audioEl" preload="auto"></audio>
+
+<script>
+/* ════════════════════════════════════════════════════
+   SPACE ENGINE  v3 — 纯 Canvas 宇宙动态背景
+   层次：深空星云 → 星场 → 流星 → 卫星轨道 → 行星 → 点击涟漪
+════════════════════════════════════════════════════ */
+const SpaceEngine = (() => {
+  const canvas = document.getElementById('spaceCanvas');
+  const ctx    = canvas.getContext('2d');
+  let W, H;
+
+  // ── 星星 ──────────────────────────────────────────
+  const STARS = Array.from({length: 320}, () => ({
+    x:0, y:0,
+    r: Math.random() * 1.4 + 0.2,
+    baseAlpha: Math.random() * 0.6 + 0.15,
+    speed: Math.random() * 0.004 + 0.001,
+    phase: Math.random() * Math.PI * 2,
+    // 色彩：蓝白/白/暖黄 各 1/3
+    color: ['#c8d8ff','#ffffff','#fff8e0'][Math.floor(Math.random()*3)],
+  }));
+
+  // ── 流星 ──────────────────────────────────────────
+  const METEORS = [];
+  function spawnMeteor() {
+    METEORS.push({
+      x: Math.random() * W * 1.2,
+      y: Math.random() * H * 0.4,
+      len: 80 + Math.random() * 120,
+      speed: 8 + Math.random() * 10,
+      angle: Math.PI / 5 + (Math.random() - 0.5) * 0.3,
+      alpha: 1,
+      life: 1,
+    });
+  }
+
+  // ── 卫星（绕轨道运行） ─────────────────────────────
+  const SATELLITES = [
+    { orbitRx: 0, orbitRy: 0, orbitAngle: 0, speed: 0.008,
+      tilt: 0.22, color: '#c8d8ff', size: 2.5, trailLen: 28,
+      xfCenter: 0.5, yfCenter: 0.38,
+      trail: [], bodyW: 7, bodyH: 3, panelW: 9, panelH: 3 },
+    { orbitRx: 0, orbitRy: 0, orbitAngle: 2.1, speed: 0.012,
+      tilt: 0.18, color: '#e0d0ff', size: 2, trailLen: 20,
+      xfCenter: 0.25, yfCenter: 0.7,
+      trail: [], bodyW: 5, bodyH: 2.5, panelW: 7, panelH: 2.5 },
+    { orbitRx: 0, orbitRy: 0, orbitAngle: 4.3, speed: 0.006,
+      tilt: 0.28, color: '#d0e8ff', size: 3, trailLen: 35,
+      xfCenter: 0.75, yfCenter: 0.6,
+      trail: [], bodyW: 9, bodyH: 4, panelW: 11, panelH: 3.5 },
+  ];
+
+  // ── 点击涟漪 ──────────────────────────────────────
+  const ripples = [];
+
+  // ── 鼠标视差：平滑追踪鼠标位置 ──────────────────────
+  // mouse.tx/ty = 目标偏移（-1~1），mouse.x/y = 当前平滑值
+  const mouse = { tx:0, ty:0, x:0, y:0 };
+
+  // ── 粒子爆炸池 ────────────────────────────────────────
+  // 每次点击生成 20~28 颗粒子，各自独立运动 + 衰减
+  const particles = [];
+
+  // ── 行星配置（位置比例） ───────────────────────────
+  const PLANETS = [
+    { name:'mars',    xf:.84, yf:.18, r:30,  draw: drawMars    },
+    { name:'saturn',  xf:.12, yf:.60, r:40,  draw: drawSaturn  },
+    { name:'neptune', xf:.72, yf:.74, r:22,  draw: drawNeptune },
+  ];
+
+  // ══════════════════════════════════════════════════
+  // 行星绘制函数
+  // ══════════════════════════════════════════════════
+
+  function drawMars(x, y, t) {
+    const R = 30;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI*2); ctx.clip();
+
+    // 球体基础渐变（光从左上来）
+    const base = ctx.createRadialGradient(x-R*.38,y-R*.32,R*.04, x+R*.1,y+R*.1,R*1.15);
+    base.addColorStop(0,  '#f0956a');
+    base.addColorStop(.22,'#d85030');
+    base.addColorStop(.55,'#962010');
+    base.addColorStop(.82,'#5c0d04');
+    base.addColorStop(1,  '#220200');
+    ctx.fillStyle = base; ctx.fillRect(x-R,y-R,R*2,R*2);
+
+    // 高地地形（椭圆色块）
+    [
+      {dx:-.18,dy:-.08,rx:.52,ry:.26,c:'rgba(218,148,88,.42)'},
+      {dx:.28, dy:.18, rx:.38,ry:.20,c:'rgba(185,85,35,.38)'},
+      {dx:-.38,dy:.32, rx:.48,ry:.19,c:'rgba(205,125,62,.32)'},
+      {dx:.08, dy:-.28,rx:.36,ry:.17,c:'rgba(165,62,22,.44)'},
+      {dx:-.05,dy:.08, rx:.22,ry:.12,c:'rgba(220,155,90,.28)'},
+    ].forEach(s => {
+      ctx.beginPath();
+      ctx.ellipse(x+s.dx*R, y+s.dy*R, s.rx*R, s.ry*R, s.c.length*.04, 0, Math.PI*2);
+      ctx.fillStyle = s.c; ctx.fill();
+    });
+
+    // 缓慢自转尘暴带
+    ctx.globalAlpha = .16;
+    for (let i = 0; i < 5; i++) {
+      const oy = R * (-.5 + i * .26);
+      const rx = Math.sqrt(Math.max(0, R*R - oy*oy));
+      ctx.beginPath();
+      ctx.ellipse(x, y+oy, rx*.92, R*.055, Math.sin(t*.035+i*1.2)*.12, 0, Math.PI*2);
+      ctx.fillStyle = i%2===0 ? 'rgba(205,135,65,.6)' : 'rgba(160,75,30,.4)';
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // 明暗交界线
+    const term = ctx.createLinearGradient(x-R,y, x+R*.3,y);
+    term.addColorStop(0,   'rgba(0,0,0,0)');
+    term.addColorStop(.62, 'rgba(0,0,0,0)');
+    term.addColorStop(.84, 'rgba(0,0,0,.55)');
+    term.addColorStop(1,   'rgba(0,0,0,.85)');
+    ctx.fillStyle = term; ctx.fillRect(x-R,y-R,R*2,R*2);
+
+    // 北极冰冠
+    const ice = ctx.createRadialGradient(x,y-R*.72,0, x,y-R*.72,R*.5);
+    ice.addColorStop(0,'rgba(240,242,255,.92)');
+    ice.addColorStop(.5,'rgba(215,225,245,.48)');
+    ice.addColorStop(1,'transparent');
+    ctx.fillStyle = ice; ctx.fillRect(x-R,y-R,R*2,R*2);
+
+    ctx.restore();
+
+    // 대기 散射光晕
+    const atm = ctx.createRadialGradient(x,y,R*.88, x,y,R*1.38);
+    atm.addColorStop(0,'rgba(225,105,50,.24)');
+    atm.addColorStop(.55,'rgba(200,80,30,.08)');
+    atm.addColorStop(1,'transparent');
+    ctx.beginPath(); ctx.arc(x,y,R*1.38,0,Math.PI*2);
+    ctx.fillStyle=atm; ctx.fill();
+
+    // 高光
+    const hl = ctx.createRadialGradient(x-R*.38,y-R*.35,0, x-R*.38,y-R*.35,R*.56);
+    hl.addColorStop(0,'rgba(255,210,170,.24)'); hl.addColorStop(1,'transparent');
+    ctx.beginPath(); ctx.arc(x,y,R,0,Math.PI*2);
+    ctx.fillStyle=hl; ctx.fill();
+  }
+
+  function drawSaturn(x, y, t) {
+    const R = 40, tilt = .26, slow = t*.005;
+    ctx.save(); ctx.translate(x,y);
+
+    // 环后半（球体后面）
+    ctx.save();
+    ctx.beginPath(); ctx.rect(-130,-R*1.15,130,R*2.3);
+    _saturnRings(R,tilt,slow,.68);
+    ctx.restore();
+
+    // 球体
+    ctx.save();
+    ctx.beginPath(); ctx.arc(0,0,R,0,Math.PI*2); ctx.clip();
+
+    const base = ctx.createRadialGradient(-R*.32,-R*.28,R*.04, 0,0,R*1.1);
+    base.addColorStop(0,'#f8ecb0');
+    base.addColorStop(.22,'#e8cc72');
+    base.addColorStop(.52,'#c09030');
+    base.addColorStop(.82,'#7e5812');
+    base.addColorStop(1,'#382205');
+    ctx.fillStyle = base; ctx.fillRect(-R,-R,R*2,R*2);
+
+    // 纬度条纹
+    [-.55,-.38,-.22,-.06,.10,.26,.42,.58,.74].forEach((fy,i) => {
+      const oy = fy*R, rx = Math.sqrt(Math.max(0,R*R-oy*oy));
+      const dark = i%2===0;
+      ctx.beginPath();
+      ctx.ellipse(0,oy, rx*.94, R*.068, 0,0,Math.PI*2);
+      ctx.fillStyle = dark ? 'rgba(100,62,8,.24)' : 'rgba(230,188,80,.16)';
+      ctx.fill();
+    });
+
+    // 明暗交界
+    const term = ctx.createLinearGradient(-R,0,R*.28,0);
+    term.addColorStop(0,'rgba(0,0,0,0)');
+    term.addColorStop(.6,'rgba(0,0,0,0)');
+    term.addColorStop(.84,'rgba(0,0,0,.5)');
+    term.addColorStop(1,'rgba(0,0,0,.82)');
+    ctx.fillStyle=term; ctx.fillRect(-R,-R,R*2,R*2);
+
+    // 高光
+    const hl = ctx.createRadialGradient(-R*.34,-R*.3,0,-R*.34,-R*.3,R*.62);
+    hl.addColorStop(0,'rgba(255,245,205,.28)'); hl.addColorStop(1,'transparent');
+    ctx.fillStyle=hl; ctx.fillRect(-R,-R,R*2,R*2);
+    ctx.restore();
+
+    // 环前半（球体前面）
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0,-R*1.15,130,R*2.3);
+    _saturnRings(R,tilt,slow,1.0);
+    ctx.restore();
+
+    // 大气光晕
+    const atm = ctx.createRadialGradient(0,0,R*.9,0,0,R*1.4);
+    atm.addColorStop(0,'rgba(210,175,85,.18)'); atm.addColorStop(1,'transparent');
+    ctx.beginPath(); ctx.arc(0,0,R*1.4,0,Math.PI*2); ctx.fillStyle=atm; ctx.fill();
+
+    // 卫星·泰坦
+    ctx.beginPath(); ctx.arc(R*1.9,R*.85,5.5,0,Math.PI*2);
+    const moon = ctx.createRadialGradient(R*1.9-2,R*.85-2,0,R*1.9,R*.85,5.5);
+    moon.addColorStop(0,'#e0c078'); moon.addColorStop(1,'#8a6020');
+    ctx.fillStyle=moon; ctx.fill();
+    const mg = ctx.createRadialGradient(R*1.9,R*.85,4,R*1.9,R*.85,10);
+    mg.addColorStop(0,'rgba(200,158,58,.22)'); mg.addColorStop(1,'transparent');
+    ctx.beginPath(); ctx.arc(R*1.9,R*.85,10,0,Math.PI*2); ctx.fillStyle=mg; ctx.fill();
+
+    ctx.restore();
+
+    function _saturnRings(R,tilt,slow,alpha) {
+      // C/B/卡西尼缝/A内/A外/F 六条环
+      [
+        {r0:R*1.20,r1:R*1.34,cols:[[175,152,90],[155,128,62]],op:.28},
+        {r0:R*1.37,r1:R*1.64,cols:[[245,218,148],[218,188,108]],op:.75},
+        {r0:R*1.66,r1:R*1.70,cols:[[22,18,10],[15,12,5]],op:.90},
+        {r0:R*1.72,r1:R*1.91,cols:[[225,198,135],[202,172,102]],op:.65},
+        {r0:R*1.93,r1:R*2.04,cols:[[198,172,112],[178,150,90]],op:.50},
+        {r0:R*2.07,r1:R*2.12,cols:[[162,142,88],[142,120,66]],op:.32},
+      ].forEach(rng => {
+        for (let s=0;s<4;s++) {
+          const f=s/4, r=rng.r0+(rng.r1-rng.r0)*f;
+          const [c0,c1]=rng.cols;
+          const cr=Math.round(c0[0]+(c1[0]-c0[0])*f);
+          const cg=Math.round(c0[1]+(c1[1]-c0[1])*f);
+          const cb=Math.round(c0[2]+(c1[2]-c0[2])*f);
+          const op=rng.op*alpha*(0.72+Math.sin(slow+f*3)*.06);
+          ctx.beginPath();
+          ctx.ellipse(0,0,r,r*tilt,0,0,Math.PI*2);
+          ctx.strokeStyle=`rgba(${cr},${cg},${cb},${op})`;
+          ctx.lineWidth=(rng.r1-rng.r0)/4*1.5; ctx.stroke();
+        }
+      });
+    }
+  }
+
+  function drawNeptune(x, y, t) {
+    const R = 22;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x,y,R,0,Math.PI*2); ctx.clip();
+
+    const base = ctx.createRadialGradient(x-R*.3,y-R*.28,R*.04, x,y,R*1.1);
+    base.addColorStop(0,'#72c8fc');
+    base.addColorStop(.2,'#2880e8');
+    base.addColorStop(.54,'#0c48b0');
+    base.addColorStop(.84,'#041c7c');
+    base.addColorStop(1,'#010828');
+    ctx.fillStyle=base; ctx.fillRect(x-R,y-R,R*2,R*2);
+
+    // 大气云带
+    [-.54,-.18,.16,.50].forEach((fy,i) => {
+      const oy=fy*R, rx=Math.sqrt(Math.max(0,R*R-oy*oy));
+      const drift=Math.sin(t*.022+i*1.35)*.11;
+      ctx.beginPath();
+      ctx.ellipse(x+drift*R,y+oy,rx*.88,R*.068,0,0,Math.PI*2);
+      ctx.fillStyle=`rgba(185,228,255,${.13+i*.018})`; ctx.fill();
+    });
+
+    // 大黑斑（缓慢旋转漩涡）
+    const sa=t*.016;
+    const sx=x+Math.cos(sa)*R*.26, sy=y+Math.sin(sa)*R*.18+R*.04;
+    ctx.beginPath(); ctx.ellipse(sx,sy,R*.21,R*.12,.3,0,Math.PI*2);
+    ctx.fillStyle='rgba(4,14,58,.75)'; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(sx,sy,R*.3,R*.18,.3,0,Math.PI*2);
+    ctx.strokeStyle='rgba(165,208,255,.38)'; ctx.lineWidth=1.4; ctx.stroke();
+
+    // 明暗交界
+    const term=ctx.createLinearGradient(x-R,y,x+R*.3,y);
+    term.addColorStop(0,'rgba(0,0,0,0)');
+    term.addColorStop(.58,'rgba(0,0,0,0)');
+    term.addColorStop(.82,'rgba(0,0,0,.52)');
+    term.addColorStop(1,'rgba(0,0,0,.85)');
+    ctx.fillStyle=term; ctx.fillRect(x-R,y-R,R*2,R*2);
+
+    // 极光
+    const aurora=ctx.createRadialGradient(x,y+R*.68,0,x,y+R*.68,R*.65);
+    aurora.addColorStop(0,'rgba(55,228,185,.24)');
+    aurora.addColorStop(.5,'rgba(38,165,228,.1)');
+    aurora.addColorStop(1,'transparent');
+    ctx.fillStyle=aurora; ctx.fillRect(x-R,y-R,R*2,R*2);
+
+    ctx.restore();
+
+    // 大气散射
+    const atm=ctx.createRadialGradient(x,y,R*.86,x,y,R*1.35);
+    atm.addColorStop(0,'rgba(38,125,255,.22)');
+    atm.addColorStop(.55,'rgba(18,82,200,.07)');
+    atm.addColorStop(1,'transparent');
+    ctx.beginPath(); ctx.arc(x,y,R*1.35,0,Math.PI*2); ctx.fillStyle=atm; ctx.fill();
+
+    // 高光
+    const hl=ctx.createRadialGradient(x-R*.3,y-R*.28,0,x-R*.3,y-R*.28,R*.52);
+    hl.addColorStop(0,'rgba(165,228,255,.3)'); hl.addColorStop(1,'transparent');
+    ctx.beginPath(); ctx.arc(x,y,R,0,Math.PI*2); ctx.fillStyle=hl; ctx.fill();
+
+    // 细环
+    ctx.beginPath(); ctx.ellipse(x,y,R*1.58,R*.22,0,0,Math.PI*2);
+    ctx.strokeStyle='rgba(80,148,255,.14)'; ctx.lineWidth=1.6; ctx.stroke();
+  }
+
+  // ══════════════════════════════════════════════════
+  // 初始化
+  // ══════════════════════════════════════════════════
+  function resize() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    // 更新轨道半径（随窗口变化）
+    SATELLITES[0].orbitRx = W * .18;
+    SATELLITES[0].orbitRy = H * .09;
+    SATELLITES[1].orbitRx = W * .12;
+    SATELLITES[1].orbitRy = H * .07;
+    SATELLITES[2].orbitRx = W * .15;
+    SATELLITES[2].orbitRy = H * .08;
+    // 随机化星星位置
+    STARS.forEach(s => { s.x = Math.random()*W; s.y = Math.random()*H; });
+  }
+
+  function init() {
+    resize();
+    // 初始化卫星轨迹数组
+    SATELLITES.forEach(sat => { sat.trail = []; });
+
+    // 鼠标移动 → 更新视差目标值（归一化到 -1~1）
+    window.addEventListener('mousemove', e => {
+      mouse.tx = (e.clientX / W - 0.5) * 2;   // -1(左) ~ +1(右)
+      mouse.ty = (e.clientY / H - 0.5) * 2;   // -1(上) ~ +1(下)
+    });
+    // 触屏同步
+    window.addEventListener('touchmove', e => {
+      if (!e.touches[0]) return;
+      mouse.tx = (e.touches[0].clientX / W - 0.5) * 2;
+      mouse.ty = (e.touches[0].clientY / H - 0.5) * 2;
+    }, {passive:true});
+
+    // 点击：涟漪 + 粒子爆炸
+    canvas.addEventListener('click', e => {
+      const cx = e.clientX, cy = e.clientY;
+
+      // 三圈涟漪
+      ripples.push({x:cx,y:cy,r:0,alpha:.75});
+      setTimeout(()=>ripples.push({x:cx,y:cy,r:0,alpha:.45}), 90);
+      setTimeout(()=>ripples.push({x:cx,y:cy,r:0,alpha:.22}), 190);
+
+      // 粒子爆炸：22~30 颗
+      const count = 22 + Math.floor(Math.random() * 8);
+      for (let i = 0; i < count; i++) {
+        const angle  = (Math.PI * 2 / count) * i + Math.random() * .4;
+        const speed  = 1.8 + Math.random() * 4.5;
+        const size   = .8 + Math.random() * 2.2;
+        // 颜色：紫/金/白/蓝白 随机混合
+        const palette = [
+          [139,111,200], [196,168,130], [255,255,255],
+          [180,220,255], [255,220,160], [200,160,255],
+        ];
+        const col = palette[Math.floor(Math.random() * palette.length)];
+        particles.push({
+          x: cx, y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          r: size,
+          alpha: 0.9 + Math.random() * .1,
+          decay: 0.012 + Math.random() * 0.018,  // 衰减速度
+          gravity: 0.04 + Math.random() * 0.06,   // 向下重力
+          col,
+          trail: [],  // 粒子本身也留短尾迹
+        });
+      }
+    });
+
+    // 每隔 2.8~5s 随机产生一颗流星
+    function scheduleMeteor() {
+      spawnMeteor();
+      setTimeout(scheduleMeteor, 2800 + Math.random() * 2200);
+    }
+    scheduleMeteor();
+
+    loop();
+  }
+
+  // ══════════════════════════════════════════════════
+  // 主渲染循环
+  // ══════════════════════════════════════════════════
+  function loop() {
+    requestAnimationFrame(loop);
+    const t = Date.now() / 1000;
+
+    // 视差平滑插值（lerp 0.05 → 极其顺滑，几乎感觉不到延迟）
+    mouse.x += (mouse.tx - mouse.x) * 0.048;
+    mouse.y += (mouse.ty - mouse.y) * 0.048;
+
+    // 深空背景
+    ctx.fillStyle = '#06060b';
+    ctx.fillRect(0, 0, W, H);
+
+    // ── 1. 星云（径向渐变模糊光晕，营造深度） ───────
+    const nebulae = [
+      {cx:.18,cy:.35,r:.28,c:'rgba(60,30,120,.18)'},
+      {cx:.72,cy:.22,r:.22,c:'rgba(20,60,110,.14)'},
+      {cx:.5, cy:.75,r:.30,c:'rgba(40,20,100,.16)'},
+      {cx:.85,cy:.55,r:.20,c:'rgba(80,30,60,.12)'},
+    ];
+    nebulae.forEach(n => {
+      const ng=ctx.createRadialGradient(W*n.cx,H*n.cy,0,W*n.cx,H*n.cy,W*n.r);
+      ng.addColorStop(0,n.c); ng.addColorStop(1,'transparent');
+      ctx.fillStyle=ng;
+      ctx.fillRect(0,0,W,H);
+    });
+
+    // ── 2. 星场（呼吸闪烁 + 视差层：最远，偏移最小）─
+    const starPX = mouse.x * 8, starPY = mouse.y * 8;  // ±8px 视差
+    STARS.forEach(s => {
+      const a = Math.max(.05, Math.min(.95, s.baseAlpha + Math.sin(t*s.speed*55+s.phase)*.38));
+      ctx.beginPath(); ctx.arc(s.x + starPX, s.y + starPY, s.r, 0, Math.PI*2);
+      ctx.fillStyle = s.color === '#ffffff'
+        ? `rgba(255,255,255,${a})`
+        : s.color === '#c8d8ff'
+          ? `rgba(200,216,255,${a})`
+          : `rgba(255,248,224,${a})`;
+      ctx.fill();
+      // 较亮的星加十字星芒
+      if (s.r > 1.2 && a > 0.55) {
+        const sx2 = s.x+starPX, sy2 = s.y+starPY;
+        ctx.strokeStyle = `rgba(255,255,255,${a*.35})`;
+        ctx.lineWidth = .6;
+        ctx.beginPath(); ctx.moveTo(sx2-s.r*3,sy2); ctx.lineTo(sx2+s.r*3,sy2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(sx2,sy2-s.r*3); ctx.lineTo(sx2,sy2+s.r*3); ctx.stroke();
+      }
+    });
+
+    // ── 3. 流星 ─────────────────────────────────────
+    for (let i = METEORS.length-1; i >= 0; i--) {
+      const m = METEORS[i];
+      m.x += Math.cos(m.angle) * m.speed;
+      m.y += Math.sin(m.angle) * m.speed;
+      m.alpha -= 0.012;
+      if (m.alpha <= 0 || m.x > W*1.2 || m.y > H*1.2) { METEORS.splice(i,1); continue; }
+      // 流星尾迹渐变
+      const grd = ctx.createLinearGradient(
+        m.x - Math.cos(m.angle)*m.len, m.y - Math.sin(m.angle)*m.len,
+        m.x, m.y
+      );
+      grd.addColorStop(0,'transparent');
+      grd.addColorStop(.6,`rgba(200,220,255,${m.alpha*.4})`);
+      grd.addColorStop(1,`rgba(255,255,255,${m.alpha})`);
+      ctx.beginPath();
+      ctx.moveTo(m.x - Math.cos(m.angle)*m.len, m.y - Math.sin(m.angle)*m.len);
+      ctx.lineTo(m.x, m.y);
+      ctx.strokeStyle=grd; ctx.lineWidth=1.5; ctx.stroke();
+      // 流星头部亮点
+      ctx.beginPath(); ctx.arc(m.x,m.y,1.8,0,Math.PI*2);
+      ctx.fillStyle=`rgba(255,255,255,${m.alpha})`; ctx.fill();
+    }
+
+    // ── 4. 卫星（椭圆轨道 + 本体 + 太阳能板 + 尾迹） ─
+    SATELLITES.forEach(sat => {
+      sat.orbitAngle += sat.speed;
+      const satPX=mouse.x*14, satPY=mouse.y*12;
+      const cx = W * sat.xfCenter + satPX, cy = H * sat.yfCenter + satPY;
+      const sx = cx + Math.cos(sat.orbitAngle) * sat.orbitRx;
+      const sy = cy + Math.sin(sat.orbitAngle) * sat.orbitRy * sat.tilt;
+
+      // 轨道参考线（极淡）
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, sat.orbitRx, sat.orbitRy * sat.tilt, 0, 0, Math.PI*2);
+      ctx.strokeStyle='rgba(255,255,255,.04)'; ctx.lineWidth=.8; ctx.stroke();
+
+      // 尾迹
+      sat.trail.push({x:sx, y:sy});
+      if (sat.trail.length > sat.trailLen) sat.trail.shift();
+      for (let i=1; i<sat.trail.length; i++) {
+        const a = (i/sat.trail.length) * 0.45;
+        ctx.beginPath();
+        ctx.moveTo(sat.trail[i-1].x, sat.trail[i-1].y);
+        ctx.lineTo(sat.trail[i].x, sat.trail[i].y);
+        ctx.strokeStyle=sat.color.replace(')',`,${a})`).replace('rgb','rgba').replace('#c8d8ff',`rgba(200,216,255,${a})`).replace('#e0d0ff',`rgba(224,208,255,${a})`).replace('#d0e8ff',`rgba(208,232,255,${a})`);
+        ctx.lineWidth=1.2; ctx.stroke();
+      }
+
+      // 卫星本体 + 太阳能板（旋转对齐轨道切线）
+      const angle = Math.atan2(
+        Math.sin(sat.orbitAngle+.01)*sat.orbitRy*sat.tilt - Math.sin(sat.orbitAngle)*sat.orbitRy*sat.tilt,
+        Math.cos(sat.orbitAngle+.01)*sat.orbitRx - Math.cos(sat.orbitAngle)*sat.orbitRx
+      );
+      ctx.save(); ctx.translate(sx,sy); ctx.rotate(angle);
+
+      // 主体矩形
+      ctx.fillStyle=sat.color;
+      ctx.globalAlpha=.92;
+      ctx.fillRect(-sat.bodyW/2,-sat.bodyH/2,sat.bodyW,sat.bodyH);
+
+      // 太阳能板（左右）
+      ctx.fillStyle='rgba(100,160,255,.85)';
+      ctx.fillRect(-sat.bodyW/2-sat.panelW-1,-sat.panelH/2,sat.panelW,sat.panelH);
+      ctx.fillRect(sat.bodyW/2+1,-sat.panelH/2,sat.panelW,sat.panelH);
+
+      // 面板细节线
+      ctx.strokeStyle='rgba(255,255,255,.35)'; ctx.lineWidth=.5;
+      for (let l=1;l<3;l++){
+        const lx=-sat.bodyW/2-1-sat.panelW*(l/3);
+        ctx.beginPath(); ctx.moveTo(lx,-sat.panelH/2); ctx.lineTo(lx,sat.panelH/2); ctx.stroke();
+        const rx=sat.bodyW/2+1+sat.panelW*(l/3);
+        ctx.beginPath(); ctx.moveTo(rx,-sat.panelH/2); ctx.lineTo(rx,sat.panelH/2); ctx.stroke();
+      }
+      // 天线
+      ctx.strokeStyle='rgba(255,255,255,.6)'; ctx.lineWidth=.7;
+      ctx.beginPath(); ctx.moveTo(0,-sat.bodyH/2); ctx.lineTo(0,-sat.bodyH/2-5); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0,-sat.bodyH/2-6,1.2,0,Math.PI*2);
+      ctx.fillStyle='rgba(255,255,255,.7)'; ctx.fill();
+
+      ctx.globalAlpha=1;
+      ctx.restore();
+
+      // 卫星光晕
+      const sg=ctx.createRadialGradient(sx,sy,0,sx,sy,sat.size*5);
+      sg.addColorStop(0,`rgba(200,225,255,.35)`); sg.addColorStop(1,'transparent');
+      ctx.beginPath(); ctx.arc(sx,sy,sat.size*5,0,Math.PI*2); ctx.fillStyle=sg; ctx.fill();
+    });
+
+    // ── 5. 行星（中层视差：±22px，有明显空间纵深感）
+    const planetPX = mouse.x * 22, planetPY = mouse.y * 18;
+    PLANETS.forEach(p => { p.draw(W*p.xf + planetPX, H*p.yf + planetPY, t); });
+
+    // ── 6. 点击涟漪（紫金双色） ─────────────────────
+    for (let i=ripples.length-1; i>=0; i--) {
+      const r=ripples[i];
+      r.r += 4.2; r.alpha *= .915;
+      if (r.alpha < .01) { ripples.splice(i,1); continue; }
+      ctx.beginPath(); ctx.arc(r.x,r.y,r.r,0,Math.PI*2);
+      ctx.strokeStyle=`rgba(139,111,200,${r.alpha})`; ctx.lineWidth=1.8; ctx.stroke();
+      if (r.r>25) {
+        ctx.beginPath(); ctx.arc(r.x,r.y,r.r*.55,0,Math.PI*2);
+        ctx.strokeStyle=`rgba(196,168,130,${r.alpha*.55})`; ctx.lineWidth=1; ctx.stroke();
+      }
+    }
+
+    // ── 7. 粒子爆炸 ──────────────────────────────────
+    for (let i = particles.length-1; i >= 0; i--) {
+      const p = particles[i];
+
+      // 更新物理
+      p.vy   += p.gravity;     // 重力下坠
+      p.vx   *= 0.96;          // 空气阻力
+      p.vy   *= 0.96;
+      p.x    += p.vx;
+      p.y    += p.vy;
+      p.alpha -= p.decay;
+      p.r    *= 0.985;         // 粒子缩小
+
+      if (p.alpha <= 0.01) { particles.splice(i,1); continue; }
+
+      // 短尾迹
+      p.trail.push({x:p.x, y:p.y});
+      if (p.trail.length > 6) p.trail.shift();
+
+      // 绘制尾迹
+      for (let j=1; j<p.trail.length; j++) {
+        const ta = (j/p.trail.length) * p.alpha * .55;
+        ctx.beginPath();
+        ctx.moveTo(p.trail[j-1].x, p.trail[j-1].y);
+        ctx.lineTo(p.trail[j].x,   p.trail[j].y);
+        ctx.strokeStyle = `rgba(${p.col[0]},${p.col[1]},${p.col[2]},${ta})`;
+        ctx.lineWidth = p.r * .7;
+        ctx.stroke();
+      }
+
+      // 绘制粒子主体（圆形 + 外发光）
+      // 外发光
+      const pg = ctx.createRadialGradient(p.x,p.y,0, p.x,p.y, p.r*3.5);
+      pg.addColorStop(0, `rgba(${p.col[0]},${p.col[1]},${p.col[2]},${p.alpha*.5})`);
+      pg.addColorStop(1, 'transparent');
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r*3.5, 0, Math.PI*2);
+      ctx.fillStyle = pg; ctx.fill();
+      // 核心
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(${p.col[0]},${p.col[1]},${p.col[2]},${p.alpha})`;
+      ctx.fill();
+    }
+  }
+
+  window.addEventListener('resize', resize);
+  return { init };
+})();
+
+/* ════════════════════════════════════════════════════
+   WAVE RENDERER（顶部波形）
+════════════════════════════════════════════════════ */
+(()=>{
+  const cvs=document.getElementById('waveCanvas'), cx=cvs.getContext('2d');
+  let t=0;
+  function resize(){cvs.width=cvs.offsetWidth*devicePixelRatio;cvs.height=cvs.offsetHeight*devicePixelRatio;cx.scale(devicePixelRatio,devicePixelRatio)}
+  function loop(){
+    requestAnimationFrame(loop);
+    const W=cvs.offsetWidth,H=cvs.offsetHeight,cy=H/2;
+    cx.clearRect(0,0,W,H);
+    const n=Math.floor(W/4.5);
+    for(let i=0;i<=n;i++){
+      const x=(i/n)*W;
+      const a=Math.sin(i*.22+t)*8+Math.sin(i*.38+t*1.4)*4+Math.sin(i*.1+t*.6)*3;
+      const h=Math.abs(a);
+      cx.fillStyle=`rgba(139,111,200,${.15+(h/15)*.5})`;
+      cx.fillRect(x-1.5,cy-h,3,h*2);
+    }
+    t+=.016;
+  }
+  window.addEventListener('resize',resize); resize(); loop();
+})();
+
+/* ════════════════════════════════════════════════════
+   AUDIO ENGINE  — 彻底重写，直接驱动 <audio>
+   修复：移除 Web Audio API 依赖（避免时序冲突）
+   播放流程：用户交互 → play() → 成功后更新 UI
+════════════════════════════════════════════════════ */
+const AudioEngine = (() => {
+  const TRACKS = [
+    { title:'Stellar Drift',   artist:'环境钢琴', src:'https://cdn.pixabay.com/audio/2022/10/16/audio_127cdd7c10.mp3' },
+    { title:'Midnight Galaxy', artist:'深空钢琴', src:'https://cdn.pixabay.com/audio/2022/11/22/audio_febc508520.mp3' },
+    { title:'Nebula',          artist:'星云氛围', src:'https://cdn.pixabay.com/audio/2023/01/12/audio_4b0cc4a9e5.mp3' },
+    { title:'Orbit',           artist:'轨道冥想', src:'https://cdn.pixabay.com/audio/2022/08/04/audio_2dde668d05.mp3' },
+    { title:'Cosmos',          artist:'宇宙回响', src:'https://cdn.pixabay.com/audio/2021/08/09/audio_88447e769a.mp3' },
+  ];
+
+  const audio = document.getElementById('audioEl');
+  audio.volume = 0.6;
+
+  let idx     = -1;    // 当前曲目索引
+  let playing = false;
+  let muted   = false;
+  let volSave = 0.6;
+  let started = false; // 是否已经首次启动
+
+  // 可视化动画（纯 CSS 动画驱动，不依赖 Web Audio）
+  const visCvs = document.getElementById('visCanvas');
+  const visCtx = visCvs ? visCvs.getContext('2d') : null;
+  let visT = 0;
+  function visLoop() {
+    requestAnimationFrame(visLoop);
+    if (!visCtx) return;
+    visCvs.width = 96; visCvs.height = 96;
+    visCtx.fillStyle = '#10101a'; visCtx.fillRect(0,0,96,96);
+    for (let i = 0; i < 8; i++) {
+      const h = playing ? Math.abs(Math.sin(visT*1.8 + i*0.9)) * 28 + 6 : 3;
+      const a = playing ? 0.5 + Math.sin(visT + i) * 0.35 : 0.2;
+      visCtx.fillStyle = `rgba(139,111,200,${Math.max(0.1,a)})`;
+      visCtx.beginPath(); visCtx.roundRect(8+i*11, 48-h/2, 8, h, 3); visCtx.fill();
+    }
+    visT += 0.045;
+  }
+  visLoop();
+
+  // 格式化时间
+  function fmt(s) {
+    if (!s || isNaN(s) || !isFinite(s)) return '0:00';
+    const m = Math.floor(s/60), sec = Math.floor(s%60);
+    return m + ':' + String(sec).padStart(2,'0');
+  }
+
+  // 更新播放器 UI
+  function ui() {
+    const t = TRACKS[idx] || {title:'银河频率 · 背景音乐', artist:'纯音乐'};
+    document.getElementById('playerTrack').textContent  = t.title;
+    document.getElementById('playerArtist').textContent = t.artist;
+    document.getElementById('btnPlay').textContent = playing ? '⏸' : '▶';
+  }
+
+  // 核心：加载并播放指定索引
+  function playAt(i) {
+    idx = ((i % TRACKS.length) + TRACKS.length) % TRACKS.length;
+    const track = TRACKS[idx];
+    audio.src   = track.src;
+    audio.load();
+    const p = audio.play();
+    if (p && p.then) {
+      p.then(() => {
+        playing = true; ui();
+      }).catch(err => {
+        // 被浏览器策略拦截——等用户再次交互
+        playing = false; ui();
+        console.warn('autoplay blocked:', err);
+      });
+    }
+  }
+
+  // 进度条实时更新
+  audio.addEventListener('timeupdate', () => {
+    const d = audio.duration || 0, c = audio.currentTime || 0;
+    const pct = d > 0 ? (c/d*100).toFixed(1) + '%' : '0%';
+    document.getElementById('progressFill').style.width = pct;
+    document.getElementById('timeNow').textContent = fmt(c);
+    document.getElementById('timeTot').textContent = fmt(d);
+  });
+
+  // 播完自动切下一首
+  audio.addEventListener('ended', () => { playing = false; playAt(idx+1); });
+
+  // 加载失败跳过
+  audio.addEventListener('error', () => {
+    if (idx >= 0) setTimeout(() => playAt(idx+1), 600);
+  });
+
+  // 外部接口
+  return {
+    // 首次启动（必须在用户交互事件内调用）
+    start() {
+      if (started) return;
+      started = true;
+      playAt(Math.floor(Math.random() * TRACKS.length));
+    },
+
+    // 播放 / 暂停切换
+    toggle() {
+      if (!started) { this.start(); return; }
+      if (audio.paused) {
+        audio.play().then(() => { playing = true; ui(); }).catch(()=>{});
+      } else {
+        audio.pause(); playing = false; ui();
+      }
+    },
+
+    // 下一首
+    next() {
+      if (!started) { this.start(); return; }
+      playing = false; playAt(idx+1);
+    },
+
+    // 上一首（3秒内回上首，否则重播当前）
+    prev() {
+      if (!started) { this.start(); return; }
+      if (audio.currentTime > 3) { audio.currentTime = 0; }
+      else { playing = false; playAt(idx-1); }
+    },
+
+    // 进度条点击 seek（传入 MouseEvent）
+    seek(e) {
+      const bar  = document.getElementById('progressTrack');
+      const rect = bar.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      if (audio.duration && isFinite(audio.duration)) {
+        audio.currentTime = ratio * audio.duration;
+      }
+    },
+
+    // 音量调节
+    setVol(v) {
+      const val = parseFloat(v);
+      audio.volume = val;
+      muted = false;
+      document.getElementById('volIcon').textContent = val > 0.5 ? '🔊' : val > 0 ? '🔈' : '🔇';
+    },
+
+    // 静音切换
+    toggleMute() {
+      if (muted) {
+        audio.volume = volSave;
+        document.getElementById('volSlider').value = volSave;
+        document.getElementById('volIcon').textContent = '🔈';
+        muted = false;
+      } else {
+        volSave = audio.volume || 0.6;
+        audio.volume = 0;
+        document.getElementById('volSlider').value = 0;
+        document.getElementById('volIcon').textContent = '🔇';
+        muted = true;
+      }
+    }
+  };
+})();
+
+
+/* ════════════════════════════════════════════════════
+   DATA
+════════════════════════════════════════════════════ */
+const ADMIN_PWD = 'galaxy2025';  // 主理人密码（可修改）
+
+const EPISODES = [
+  {
+    id:'ep042', number:'你来自哪颗星',
+    title:'你来自<em>哪颗星</em>',
+    date:'2025.06.23', duration:'46 首', host:'光锥',
+    neteaseUrl:'https://music.163.com/playlist?id=2363573409',
+    desc:'从 Ella Bright 到华晨宇，从陈柏宇到梁静茹——这张歌单横跨星球与人间，每一首都是某个时刻的坐标。你来自哪颗星？',
+    tracks:[
+      {name:'Girl That I Am',              artist:'Ella Bright',        votes:12, quote:'像第一次被选中，又像最后一次在场。'},
+      {name:'西厢寻他',                    artist:'伯爵Johnny',         votes:14, quote:'古意与现代碰撞，寻的从来不是人。'},
+      {name:'剩下的盛夏',                  artist:'TFBOYS',             votes:22, quote:'那个夏天剩下的，是没说出口的名字。'},
+      {name:'花落时相遇',                  artist:'华晨宇',             votes:19, quote:'相遇本身就是一种奇迹。'},
+      {name:'孩子 (Live)',                 artist:'华晨宇',             votes:25, quote:'Live 版的哭腔，是把自己唱碎了给你听。'},
+      {name:'你来自哪颗星',                artist:'陈柏宇',             votes:31, quote:'如果宇宙足够大，总有一颗星属于你。'},
+      {name:'树读',                        artist:'王俊凯',             votes:17, quote:'生长本身就是一种回答。'},
+      {name:'전부 거짓말',                 artist:'B.A.P',              votes:9,  quote:'全是谎言，但我偏偏信了。'},
+      {name:'到不了',                      artist:'范玮琪',             votes:18, quote:'到不了的地方，就当是风景好了。'},
+      {name:'Baby Now That I Found You',   artist:'Ella Bright',        votes:8,  quote:'找到你之后，才知道之前在找什么。'},
+      {name:'500天',                       artist:'',                   votes:10, quote:'五百天，够爱一个人，也够忘记一个人。'},
+      {name:'WANTCHU (94bpm)',             artist:'keshi',              votes:11, quote:'94bpm 的心跳，是想你的频率。'},
+      {name:'U Move, I Move',              artist:'John Legend',        votes:10, quote:'你动，我就动。爱情最简单的公式。'},
+      {name:'明知故犯',                    artist:'',                   votes:13, quote:'明知道会受伤，还是走进去了。'},
+      {name:'都怪我',                      artist:'',                   votes:9,  quote:'把所有的错都揽过来，只为你不那么难受。'},
+      {name:'Christmas Tree',              artist:'',                   votes:8,  quote:'圣诞节的灯，亮给不在场的人看。'},
+      {name:'This One (Crying Like A Child)',artist:'',                 votes:7,  quote:'哭得像个孩子，因为这份委屈藏了太久。'},
+      {name:'给我你的爱',                  artist:'',                   votes:12, quote:'不多，就你那一点点爱，够了。'},
+      {name:'你敢不敢',                    artist:'',                   votes:10, quote:'敢不敢跟我走，去一个没有过去的地方。'},
+      {name:'Extra, Extra (Album Version)',artist:'',                   votes:6,  quote:'额外的，才是最珍贵的那一部分。'},
+      {name:'天赋',                        artist:'',                   votes:9,  quote:'你的天赋是让我无法移开视线。'},
+      {name:'Anywhere Is (2009 Remaster)', artist:'Enya',              votes:14,  quote:'走到哪里都好，只要还在走。'},
+      {name:'道别是一件难事',              artist:'上海彩虹室内合唱团', votes:16, quote:'说再见，嘴唇动了三次，声音没出来。'},
+      {name:'红豆（雨声版）',              artist:'',                   votes:20, quote:'雨声包裹着红豆，像旧日情绪的容器。'},
+      {name:'Back At One',                 artist:'',                   votes:11, quote:'回到原点，重新数一遍爱你的理由。'},
+      {name:"if it's not you",             artist:'',                   votes:8,  quote:'如果不是你，那就算了。'},
+      {name:'小镇里的花',                  artist:'华晨宇',             votes:15, quote:'小镇的花不知道自己有多美。'},
+      {name:'我活着 (stripped)',           artist:'',                   votes:10, quote:'stripped 掉所有包装，剩下的才是真的。'},
+      {name:'Sad Melody (stripped)',       artist:'',                   votes:9,  quote:'悲伤的旋律，剥去编曲后更让人沉默。'},
+      {name:'烂情',                        artist:'',                   votes:12, quote:'烂到不能再烂，还是舍不得扔掉。'},
+      {name:"没关系 (That's okay)",        artist:'',                   votes:13, quote:'没关系，是最温柔的谎言。'},
+      {name:'萤火虫 (Little Light)',       artist:'',                   votes:11, quote:'小小的光，足以照亮一段路。'},
+      {name:'寻',                          artist:'华晨宇',             votes:18, quote:'一直在找，也许找的就是找本身。'},
+      {name:'별 (Star)',                   artist:'',                   votes:7,  quote:'韩文的星，读起来和思念一样轻。'},
+      {name:'向阳而生',                    artist:'华晨宇',             votes:16, quote:'对着光生长，哪怕光还很远。'},
+      {name:'大雨',                        artist:'',                   votes:9,  quote:'下大雨的时候，情绪反而清醒了。'},
+      {name:'Jhim Jhimaune Aankha',        artist:'',                   votes:6,  quote:'尼泊尔语的眼睛，湿润而温柔。'},
+      {name:'合欢树',                      artist:'',                   votes:10, quote:'合欢，合而不欢，是另一种相思。'},
+      {name:'Here We Are',                 artist:'华晨宇',             votes:20, quote:'我们在这里。这四个字，就够了。'},
+      {name:'消散对白',                    artist:'',                   votes:8,  quote:'说了很多，最后都消散了，只剩沉默。'},
+      {name:'人之爱',                      artist:'华晨宇',             votes:21, quote:'人之爱，是所有爱里最沉的那一种。'},
+      {name:'晨光里有你',                  artist:'华晨宇',             votes:23, quote:'晨光里有你，就是最好的早上。'},
+      {name:'不重逢',                      artist:'华晨宇',             votes:17, quote:'不重逢，是因为那次告别太完整。'},
+      {name:'温暖的房子',                  artist:'华晨宇',             votes:19, quote:'温暖的房子不是地方，是某个人。'},
+      {name:'锈 (我们两个都拉过勾)',       artist:'江辰',               votes:11, quote:'拉过勾的约定，锈了，还是记得。'},
+      {name:'如果可以 (Acapella)',         artist:'韦礼安',             votes:13, quote:'清唱版更诚实，没有音乐垫底，只有声音。'},
+      {name:'Say Something',               artist:'',                   votes:15, quote:'说点什么吧。任何话都行，只要开口。'},
+    ],
+    seedComments:[
+      {name:'星际旅人', text:'「你来自哪颗星」陈柏宇把那种疏离感唱得太准了，每次听都起鸡皮疙瘩。', time:'21:30'},
+      {name:'匿名听众', text:'华晨宇那几首 live 版放在一起听真的会哭，谢谢这个歌单。', time:'22:05'},
+    ],
+    seedRecs:[
+      {name:'小火星', song:'我管你',    artist:'华晨宇',    reason:'和歌单里的宇宙感很搭！',            time:'20:10'},
+      {name:'流星',   song:'光年之外',  artist:'G.E.M.',    reason:'来自星星的距离感，完美契合主题。',  time:'21:00'},
+    ],
+  },
+  {
+    id:'ep041', number:'EP.041 · 我喜欢的音乐',
+    title:'我喜欢的<em>音乐</em>',
+    date:'2025.06.09', duration:'收藏歌单', host:'光锥',
+    neteaseUrl:'https://music.163.com/playlist?id=1554299138',
+    desc:'平时听歌顺手收进来的，没有主题，全是心情。每一首都是按下收藏的那一刻。',
+    tracks:[{name:'完整歌单请在网易云收听', artist:'点击上方链接', votes:0, quote:'每一首都是某个瞬间的自画像。'}],
+    seedComments:[], seedRecs:[],
+  },
+  {
+    id:'ep040', number:'EP.040 · R&B 歌单',
+    title:'深夜<em>R&B</em>精选',
+    date:'2025.05.26', duration:'10 首', host:'光锥',
+    neteaseUrl:'',
+    desc:'groove 感、温柔的失真、慵懒的和声——这十首 R&B 是深夜最适合的底色，从 Frank Ocean 到 Daniel Caesar，从丁可到王若琳。',
+    tracks:[
+      {name:'Ivy',                   artist:'Frank Ocean',      votes:35, quote:'Ivy 是 Frank 把自己折进去的一首歌，听完很难回来。'},
+      {name:'Best Part',             artist:'Daniel Caesar',    votes:29, quote:'你是最好的部分，其余的不重要。'},
+      {name:'Location',              artist:'Khalid',           votes:24, quote:'把定位发给我，剩下的我来。'},
+      {name:'Redbone',               artist:'Childish Gambino', votes:31, quote:'Redbone 的 falsetto 是深夜最迷人的声音之一。'},
+      {name:'slow motion',           artist:'Trey Songz',       votes:18, quote:'慢下来，才能感受到每一个细节。'},
+      {name:'假装',                  artist:'丁可',             votes:22, quote:'假装不爱，是最耗力气的一种爱。'},
+      {name:'我愿意',                artist:'王若琳',           votes:27, quote:'愿意，是比爱更重的两个字。'},
+      {name:'Superstar',             artist:'SZA',              votes:20, quote:'SZA 把脆弱唱得像荣耀一样。'},
+      {name:'Put It in a Love Song', artist:'Alicia Keys',      votes:16, quote:'把它放进一首情歌里，让音乐替我说。'},
+      {name:'晚安曲',                artist:'林宥嘉',           votes:25, quote:'晚安，是一天里最温柔的结尾。'},
+    ],
+    seedComments:[{name:'夜游神', text:'Frank Ocean 那首 Ivy 放在第一首就已经赢了，这个歌单品味绝了。', time:'23:11'}],
+    seedRecs:[{name:'深夜电台', song:'Self Control', artist:'Frank Ocean', reason:'同样是那种无力感，推荐。', time:'23:30'}],
+  },
+];
+
+/* ════════════════════════════════════════════════════
+   STORE 模块（数据读写）
+════════════════════════════════════════════════════ */
+const Store = {
+  k:(id,t)=>`gfm_${t}_${id}`,
+  getVotes(id,seeds){ try{return JSON.parse(localStorage.getItem(this.k(id,'v')))||seeds.map(t=>t.votes)}catch{return seeds.map(t=>t.votes)} },
+  setVotes(id,d){ try{localStorage.setItem(this.k(id,'v'),JSON.stringify(d))}catch{} },
+  getUV(id){ try{return JSON.parse(localStorage.getItem(this.k(id,'uv')))||{}}catch{return{}} },
+  setUV(id,d){ try{localStorage.setItem(this.k(id,'uv'),JSON.stringify(d))}catch{} },
+  getList(id,t,seeds){ try{return JSON.parse(localStorage.getItem(this.k(id,t)))||seeds}catch{return seeds} },
+  setList(id,t,d){ try{localStorage.setItem(this.k(id,t),JSON.stringify(d))}catch{} },
+  // 自定义曲目（管理员增删改）
+  getTracks(id,seeds){ try{return JSON.parse(localStorage.getItem(this.k(id,'tracks')))||null}catch{return null} },
+  setTracks(id,d){ try{localStorage.setItem(this.k(id,'tracks'),JSON.stringify(d))}catch{} },
+};
+
+/* ════════════════════════════════════════════════════
+   UI STATE
+════════════════════════════════════════════════════ */
+let currentEpId  = EPISODES[0].id;
+let highlightIdx = -1;
+let isAdmin      = false;
+let editingIdx   = -1;
+let addFormOpen  = false;
+
+function getEp(){ return EPISODES.find(e=>e.id===currentEpId); }
+
+// 获取当前曲目（含管理员编辑）
+function getTracks(){
+  const ep = getEp();
+  return Store.getTracks(ep.id, ep.tracks) || ep.tracks;
+}
+
+/* ════════════════════════════════════════════════════
+   RENDER
+════════════════════════════════════════════════════ */
+function addRipple(el,e){
+  const rect=el.getBoundingClientRect(),r=document.createElement('span');
+  r.className='ripple';
+  const sz=Math.max(rect.width,rect.height);
+  r.style.cssText=`width:${sz}px;height:${sz}px;left:${e.clientX-rect.left-sz/2}px;top:${e.clientY-rect.top-sz/2}px`;
+  el.appendChild(r); setTimeout(()=>r.remove(),600);
+}
+
+function renderNav(){
+  document.getElementById('epNav').innerHTML=EPISODES.map(ep=>`
+    <button class="ep-pill ${ep.id===currentEpId?'active':''}" onclick="switchEp('${ep.id}',event)">${ep.number}</button>
+  `).join('');
+}
+
+function switchEp(id,e){
+  if(id===currentEpId)return;
+  if(e)addRipple(e.currentTarget,e);
+  currentEpId=id; highlightIdx=-1; addFormOpen=false;
+  renderAll(); window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function renderHero(){
+  const ep=getEp();
+  document.getElementById('heroArea').innerHTML=`
+    <div class="hero-eyebrow">${ep.number}</div>
+    <h1 class="hero-title">${ep.title}</h1>
+    <div class="hero-meta">
+      <span>${ep.date}</span><span>${ep.duration}</span><span>${ep.host}</span>
+      ${ep.neteaseUrl?`<span><a href="${ep.neteaseUrl}" target="_blank" rel="noopener"
+        style="color:var(--red);text-decoration:none" onmouseover="this.style.opacity='.7'" onmouseout="this.style.opacity='1'">
+        ☁ 网易云收听</a></span>`:''}
+    </div>
+    <p class="hero-desc">${ep.desc}</p>`;
+}
+
+function renderTracks(){
+  const ep=getEp();
+  const tracks=getTracks();
+  const votes=Store.getVotes(ep.id,tracks);
+  const uv=Store.getUV(ep.id);
+  const total=votes.reduce((s,v)=>s+v,0);
+
+  document.getElementById('trackList').innerHTML=tracks.map((t,i)=>{
+    const pct=total>0?Math.round((votes[i]/total)*100):0;
+    const hl=highlightIdx===i;
+    return `
+    <div class="track-item${hl?' is-highlighted':''}" onmousedown="addRipple(this,event)" onclick="toggleHL(${i})">
+      <span class="track-num">${String(i+1).padStart(2,'0')}</span>
+      <div class="eq-bars"><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div></div>
+      <div class="track-info">
+        <div class="track-name">${esc(t.name)}</div>
+        <div class="track-artist">${esc(t.artist||'—')}</div>
+        <div class="vote-bar-wrap"><div class="vote-bar-fill" style="width:${pct}%"></div></div>
+      </div>
+      <div class="track-right">
+        <div class="admin-actions" onclick="event.stopPropagation()">
+          <button class="adm-btn edit" onclick="openEdit(${i})">编辑</button>
+          <button class="adm-btn del"  onclick="deleteTrack(${i})">删除</button>
+        </div>
+        <div class="vote-btns" onclick="event.stopPropagation()">
+          <button class="vote-btn ${uv[i]==='up'?'voted-up':''}"   onclick="castVote(${i},'up',event)">♥</button>
+          <span class="vote-count">${votes[i]}</span>
+          <button class="vote-btn ${uv[i]==='down'?'voted-down':''}" onclick="castVote(${i},'down',event)">✕</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // 管理员：显示新增按钮
+  const btnAdd=document.getElementById('btnAddTrack');
+  btnAdd.style.display=isAdmin?'block':'none';
+  const addForm=document.getElementById('addTrackForm');
+  addForm.classList.toggle('hidden',!addFormOpen);
+}
+
+function setPlayerQuote(text) {
+  const qEl = document.getElementById('playerQuote');
+  if (!qEl) return;
+  // 重置动画
+  qEl.classList.remove('marquee');
+  qEl.style.animation = 'none';
+  void qEl.offsetWidth;          // 强制重排
+  qEl.textContent = text;
+  qEl.style.animation = '';
+  // 检测是否需要跑马灯（文字超出容器 65% 时启动）
+  const bar = qEl.parentElement;
+  if (bar && qEl.scrollWidth > bar.offsetWidth * 0.65) {
+    qEl.classList.add('marquee');
+  }
+}
+
+function toggleHL(i){
+  highlightIdx = highlightIdx === i ? -1 : i;
+  renderTracks();
+  if (highlightIdx >= 0) {
+    const t = getTracks()[highlightIdx];
+    showToast(`♪ ${t.name}${t.artist ? ' · ' + t.artist : ''}`);
+    setPlayerQuote(t.quote || `♪ ${t.name}${t.artist ? ' · ' + t.artist : ''}`);
+  } else {
+    setPlayerQuote('✦ 点击曲目，让这首歌说点什么 ✦');
+  }
+}
+
+function castVote(idx,dir,e){
+  if(e){e.stopPropagation();addRipple(e.currentTarget,e);}
+  const ep=getEp(),tracks=getTracks();
+  const votes=Store.getVotes(ep.id,tracks);
+  const uv=Store.getUV(ep.id);
+  const prev=uv[idx];
+  if(prev===dir){delete uv[idx];votes[idx]=Math.max(0,votes[idx]+(dir==='up'?-1:1));}
+  else{if(prev==='up')votes[idx]--;if(prev==='down')votes[idx]++;uv[idx]=dir;votes[idx]=Math.max(0,votes[idx]+(dir==='up'?1:-1));}
+  Store.setVotes(ep.id,votes);Store.setUV(ep.id,uv);renderTracks();
+}
+
+/* 管理员：编辑歌曲 */
+function openEdit(idx){
+  editingIdx=idx;
+  const t=getTracks()[idx];
+  document.getElementById('editName').value=t.name;
+  document.getElementById('editArtist').value=t.artist||'';
+  document.getElementById('editDialog').classList.add('open');
+}
+function closeEdit(){ document.getElementById('editDialog').classList.remove('open'); editingIdx=-1; }
+function saveEdit(){
+  const ep=getEp();
+  const tracks=[...getTracks()];
+  tracks[editingIdx]={...tracks[editingIdx], name:document.getElementById('editName').value.trim()||tracks[editingIdx].name, artist:document.getElementById('editArtist').value.trim()};
+  Store.setTracks(ep.id,tracks);
+  closeEdit(); renderTracks(); showToast('已保存 ✦');
+}
+
+/* 管理员：删除歌曲 */
+function deleteTrack(idx){
+  if(!confirm(`确定删除「${getTracks()[idx].name}」吗？`))return;
+  const ep=getEp();
+  const tracks=getTracks().filter((_,i)=>i!==idx);
+  Store.setTracks(ep.id,tracks);
+  if(highlightIdx===idx)highlightIdx=-1;
+  renderTracks(); showToast('已删除 ✦');
+}
+
+/* 管理员：新增歌曲 */
+function toggleAddForm(){
+  addFormOpen=!addFormOpen;
+  document.getElementById('addTrackForm').classList.toggle('hidden',!addFormOpen);
+  if(addFormOpen)document.getElementById('newSongName').focus();
+}
+function confirmAddTrack(){
+  const name=document.getElementById('newSongName').value.trim();
+  if(!name){showToast('请填写歌曲名称 ✦');return;}
+  const ep=getEp(),tracks=[...getTracks()];
+  tracks.push({name,artist:document.getElementById('newSongArtist').value.trim(),votes:0});
+  Store.setTracks(ep.id,tracks);
+  document.getElementById('newSongName').value='';
+  document.getElementById('newSongArtist').value='';
+  addFormOpen=false;
+  renderTracks(); showToast(`已添加「${name}」✦`);
+}
+
+/* ── 留言 ── */
+function renderComments(){
+  const ep=getEp(),list=Store.getList(ep.id,'c',ep.seedComments),el=document.getElementById('commentList');
+  if(!list.length){el.innerHTML='<div class="empty-state">还没有留言，来第一个说点什么吧 ✦</div>';return;}
+  el.innerHTML=list.map((c,i)=>`
+    <div class="comment-card">
+      <div class="comment-header"><span class="comment-author">${esc(c.name||'匿名')}</span><span class="comment-time">${c.time}</span></div>
+      <div class="comment-body">${esc(c.text)}</div>
+      <button class="comment-del" onclick="deleteComment(${i})">✕</button>
+    </div>`).join('');
+}
+function submitComment(){
+  const text=document.getElementById('commentText').value.trim();
+  if(!text){showToast('请先写点什么 ✦');return;}
+  const name=document.getElementById('commentName').value.trim()||'匿名听众';
+  const now=new Date(),time=`${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const ep=getEp(),list=Store.getList(ep.id,'c',ep.seedComments);
+  list.unshift({name,text,time});Store.setList(ep.id,'c',list);
+  renderComments();document.getElementById('commentText').value='';showToast('留言已发送 ✦');
+}
+function deleteComment(idx){
+  const ep=getEp(),list=Store.getList(ep.id,'c',ep.seedComments);
+  list.splice(idx,1);Store.setList(ep.id,'c',list);renderComments();showToast('已删除 ✦');
+}
+
+/* ── 推荐 ── */
+function renderRecs(){
+  const ep=getEp(),list=Store.getList(ep.id,'r',ep.seedRecs),el=document.getElementById('recList');
+  if(!list.length){el.innerHTML='<div class="empty-state">还没有推荐，分享你的歌单吧 ✦</div>';return;}
+  el.innerHTML=list.map((r,i)=>`
+    <div class="rec-card">
+      <div class="rec-note">♪</div>
+      <div style="flex:1;min-width:0">
+        <div class="rec-song">${esc(r.song)}</div>
+        <div class="rec-artist">${esc(r.artist||'')}</div>
+        ${r.reason?`<div class="rec-reason">"${esc(r.reason)}"</div>`:''}
+        <div class="rec-by">— ${esc(r.name||r.by||'匿名')} · ${r.time||''}</div>
+        <div class="rec-actions">
+          <button class="rec-add-btn" onclick="addRecToPlaylist(${i})">＋ 加入歌单</button>
+          <button class="rec-del-btn" onclick="deleteRec(${i})">删除推荐</button>
+        </div>
+      </div>
+      <span class="rec-new-badge">NEW</span>
+    </div>`).join('');
+}
+function submitRec(){
+  const song=document.getElementById('recSong').value.trim();
+  if(!song){showToast('请填写歌曲名称 ✦');return;}
+  const now=new Date(),time=`${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const ep=getEp(),list=Store.getList(ep.id,'r',ep.seedRecs);
+  list.unshift({song,artist:document.getElementById('recArtist').value.trim(),reason:document.getElementById('recReason').value.trim(),name:document.getElementById('recName').value.trim()||'匿名',time});
+  Store.setList(ep.id,'r',list);renderRecs();
+  ['recSong','recArtist','recReason','recName'].forEach(id=>{document.getElementById(id).value='';});
+  showToast('推荐已提交，等光锥来看 ✦');
+}
+function deleteRec(idx){
+  const ep=getEp(),list=Store.getList(ep.id,'r',ep.seedRecs);
+  list.splice(idx,1);Store.setList(ep.id,'r',list);renderRecs();showToast('已删除 ✦');
+}
+function addRecToPlaylist(idx){
+  const ep=getEp(),list=Store.getList(ep.id,'r',ep.seedRecs);
+  const rec=list[idx];
+  const tracks=[...getTracks()];
+  if(tracks.some(t=>t.name===rec.song)){showToast('歌曲已在歌单中 ✦');return;}
+  tracks.push({name:rec.song,artist:rec.artist||'',votes:0});
+  Store.setTracks(ep.id,tracks);
+  renderTracks();showToast(`已将「${rec.song}」加入歌单 ✦`);
+}
+
+/* ════════════════════════════════════════════════════
+   ADMIN 逻辑
+════════════════════════════════════════════════════ */
+function openAdminLogin(){ openModal('loginModal'); document.getElementById('pwdInput').value=''; document.getElementById('loginErr').classList.remove('show'); }
+function doLogin(){
+  const pwd=document.getElementById('pwdInput').value;
+  if(pwd===ADMIN_PWD){
+    isAdmin=true;
+    document.body.classList.add('admin-mode');
+    document.getElementById('adminBtn').classList.add('admin-active');
+    document.getElementById('adminBtn').textContent='🪐 管理中';
+    closeModal('loginModal');
+    renderTracks();renderRecs();renderComments();
+    showToast('欢迎回来，光锥 🪐');
+  } else {
+    document.getElementById('loginErr').classList.add('show');
+    document.getElementById('pwdInput').value='';
+    document.getElementById('pwdInput').focus();
+  }
+}
+function exitAdmin(){
+  isAdmin=false;
+  document.body.classList.remove('admin-mode');
+  document.getElementById('adminBtn').classList.remove('admin-active');
+  document.getElementById('adminBtn').textContent='🔐 主理人';
+  addFormOpen=false;
+  renderTracks();renderRecs();renderComments();
+  showToast('已退出管理模式');
+}
+
+/* ════════════════════════════════════════════════════
+   MODAL / SHARE
+════════════════════════════════════════════════════ */
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(el=>{
+  el.addEventListener('click',e=>{ if(e.target===el)el.classList.remove('open'); });
+});
+function openShare(){ openModal('shareModal'); }
+function downloadPage(){
+  const blob=new Blob([document.documentElement.outerHTML],{type:'text/html'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='银河频率-GALAXY-FM.html';a.click();URL.revokeObjectURL(a.href);
+  showToast('已下载，改名 index.html 上传 GitHub 即可 ✦'); closeModal('shareModal');
+}
+function showDeployGuide(){
+  alert('GitHub Pages 部署（5分钟）：\n\n① 下载 HTML 文件，改名为 index.html\n② github.com/new → Public 仓库 → 勾选 Add README → Create\n③ Add file → Upload files → 上传 index.html\n④ Settings → Pages → Branch: main / (root) → Save\n⑤ 等约1分钟\n\n网址：https://你的用户名.github.io/仓库名/');
+}
+function copyNetease(){
+  navigator.clipboard.writeText('https://music.163.com/playlist?id=2363573409')
+    .then(()=>{showToast('歌单链接已复制 ✦');closeModal('shareModal');})
+    .catch(()=>{showToast('https://music.163.com/playlist?id=2363573409');});
+}
+
+/* ════════════════════════════════════════════════════
+   UTILS
+════════════════════════════════════════════════════ */
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+/* ════════════════════════════════════════════════════
+   INIT
+════════════════════════════════════════════════════ */
+function renderAll(){ renderNav();renderHero();renderTracks();renderComments();renderRecs(); }
+
+SpaceEngine.init();
+renderAll();
+
+// 音频启动策略：
+// 1. 页面加载后立即尝试（部分浏览器允许）
+// 2. 用户首次与页面任意交互时启动（兜底）
+// 3. 播放按钮始终可手动触发
+(function tryAutoplay() {
+  // 延迟 300ms 等 DOM 稳定后尝试静音自动播放
+  setTimeout(() => {
+    const audio = document.getElementById('audioEl');
+    audio.muted = true;
+    AudioEngine.start();
+    // 尝试播放后恢复音量
+    audio.addEventListener('playing', function onPlaying() {
+      setTimeout(() => {
+        audio.muted = false;
+        audio.volume = parseFloat(document.getElementById('volSlider').value);
+      }, 100);
+      audio.removeEventListener('playing', onPlaying);
+    }, {once: true});
+  }, 300);
+})();
+
+// 兜底：任意首次交互启动
+function _unlockOnce() {
+  AudioEngine.start();
+  document.removeEventListener('pointerdown', _unlockOnce);
+}
+document.addEventListener('pointerdown', _unlockOnce);
+</script>
+</body>
+</html>
